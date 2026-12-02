@@ -1,0 +1,92 @@
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  padding: 24px;
+}
+
+.lock-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.lock-header h1 {
+  font-size: 1.3rem;
+  color: var(--navy);
+  margin: 0 0 6px;
+}
+
+.lock-header p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.lock-dots {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.lock-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  transition: all 0.15s ease;
+}
+
+.lock-dot.filled {
+  background: var(--primary);
+  border-color: var(--primary);
+  transform: scale(1.1);
+}
+
+.lock-dots.error .lock-dot {
+  border-color: #ef4444;
+}
+
+.lock-error {
+  color: #ef4444;
+  font-size: 0.8rem;
+  margin: 0 0 16px;
+  min-height: 1em;
+}
+
+.lock-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 60px);
+  gap: 8px;
+  margin-top: 24px;
+  justify-content: center;
+}
+
+.lock-key {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--navy);
+  font-size: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.lock-key:active {
+  background: var(--primary-soft);
+  transform: scale(0.9);
+}
+
+.lock-key.delete {
+  background: transparent;
+  border: none;
+  font-size: 1rem;
+}

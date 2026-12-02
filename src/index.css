@@ -2230,3 +2230,90 @@ html.theme-dark .bottom-nav {
   line-height: 1.5;
   color: var(--text);
 }
+
+/* Mobile long-press + paste fixes */
+.press-zone {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.score-cell {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+  font-size: 16px;
+}
+
+.meta-display {
+  min-height: 1.5em;
+  display: flex;
+  align-items: center;
+}
+
+.paste-col-btn {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: none;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+.paste-col-btn:hover {
+  background: var(--primary);
+  color: white;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Beautiful in-app toast notifications
+   ═══════════════════════════════════════════════════════════════════ */
+.markbook-toast {
+  position: fixed;
+  bottom: calc(var(--bottom-nav-height) + 20px + var(--safe-area-bottom));
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--navy);
+  color: white;
+  padding: 12px 20px;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(11, 31, 92, 0.25);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  z-index: 999999;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: calc(100% - 32px);
+}
+
+.markbook-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.toast-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.toast-success { background: #0B1F5C; }
+.toast-success .toast-icon { background: #22c55e; color: white; }
+
+.toast-error { background: #7f1d1d; }
+.toast-error .toast-icon { background: #ef4444; color: white; }
+
+.toast-info { background: #1e3a8a; }
+.toast-info .toast-icon { background: #3b82f6; color: white; }

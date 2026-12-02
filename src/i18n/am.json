@@ -62,7 +62,7 @@
   "addRecord.classExists": "ይህ ሉህ አስቀድሞ አለ",
   "addRecord.confirmDeleteStudent": "ይህን ተማሪ አስወግድ?",
   "addRecord.confirmDeleteSubject": "ይህን አምድ አስወግድ?",
-  "addRecord.importError": "ትክክለኛ ስም ያስፈልጋል",
+  "addRecord.importError": "ይህን ፋይል ማንበብ አልተቻለም። እባክዎ 'Students name' አምድ እንዳለው ያረጋግጡ።",
   "addRecord.subjectPrompt": "ስም",
   "addRecord.subjectMax": "ከፍተኛ ነጥብ",
   "addRecord.defaultYear": "2018 ኢ.አ.",
@@ -217,5 +217,13 @@
   "export.passFail": "አለፈ/ወደቀ",
   "export.failedSubjects": "ያለፉት ትምህርቶች (<50)",
   "home.installApp": "መተግበሪያውን ጫን",
-  "settings.installHint": "መተግበሪያውን በስልክዎ ለመጫን ይህንን አገናኝ በChrome (Android) ወይም Safari (iPhone) ውስጥ ይክፈቱ እና \"Add to Home Screen\" ይምረጡ።"
+  "settings.installHint": "መተግበሪያውን በስልክዎ ለመጫን ይህንን አገናኝ በChrome (Android) ወይም Safari (iPhone) ውስጥ ይክፈቱ እና \"Add to Home Screen\" ይምረጡ።",
+  "addRecord.pasteList": "ዝርዝር ለጥፍ",
+  "addRecord.pasteListDesc": "የተማሪዎችን ስም እዚህ ይለጥፉ (በአንድ መስመር አንድ ስም)። መተግበሪያው ሁሉንም ረድፎች በራስ-ሰር ይፈጥራል።",
+  "addRecord.import": "ተማሪዎችን አስመጣ",
+  "addRecord.importSuccess": "ተማሪዎች በተሳካ ሁኔታ ገብተዋል!",
+  "addRecord.importExcel": "ኤክሴል አስመጣ",
+  "addRecord.importExcelDesc": "የኤክሴል (.xlsx) ወይም ሲኤስቪ (CSV) ፋይል ይምረጡ። መተግበሪያው ተማሪዎችን፣ ትምህርቶችን እና ውጤቶችን በራስ-ሰር ያነባል።",
+  "addRecord.importing": "ፋይል በማንበብ ላይ...",
+  "addRecord.importDone": "ተማሪዎች እና ውጤቶች በተሳካ ሁኔታ ገብተዋል!"
 }

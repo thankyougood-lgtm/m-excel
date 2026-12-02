@@ -9,6 +9,10 @@ import { AddRecordPage } from './pages/AddRecord/AddRecordPage'
 import { AttendancePage } from './pages/Attendance/AttendancePage'
 import { HomePage } from './pages/Home/HomePage'
 import { PWAUpdateBanner } from './components/PWAUpdateBanner'
+import { LockScreen } from './components/LockScreen/LockScreen'
+import { PinDialog } from './components/PinDialog/PinDialog'
+import { isAppLocked } from './lib/appLock'
+import { showToast } from './lib/toast'
 import './theme.css'
 
 const AnalyticsPage = lazy(() =>
@@ -41,6 +45,8 @@ const translations = {
 
 function App() {
   const [page, setPage] = useState<PageKey>('home')
+  const [isLocked, setIsLocked] = useState(() => isAppLocked())
+  const [pinDialogMode, setPinDialogMode] = useState<'set' | 'remove' | null>(null)
 
   // Track page views with GoatCounter
   useEffect(() => {
@@ -199,6 +205,10 @@ function App() {
     setPage(target)
     closeMenu()
     setExportMenuOpen(false)
+  }
+
+  if (isLocked) {
+    return <LockScreen onUnlock={() => setIsLocked(false)} />
   }
 
   return (
@@ -366,6 +376,29 @@ function App() {
               </div>
 
               
+              <div className="setting-row stacked" style={{ marginTop: '16px', borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
+                <label>🔒 App Lock (PIN)</label>
+                <p style={{ fontSize: '0.8rem', color: 'var(--muted)', marginBottom: '8px', lineHeight: '1.4' }}>
+                  Protect your data with a 4-digit PIN. You will need it every time you open the app.
+                </p>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="toolbar-button primary-button"
+                    onClick={() => setPinDialogMode('set')}
+                  >
+                    Set PIN
+                  </button>
+                  <button
+                    type="button"
+                    className="toolbar-button"
+                    onClick={() => setPinDialogMode('remove')}
+                  >
+                    Remove PIN
+                  </button>
+                </div>
+              </div>
+
               <div className="setting-row stacked" style={{ marginTop: '20px', borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
                 <label>📲 {t('home.installApp')}</label>
                 <span className="setting-status" style={{ fontSize: '0.8rem', lineHeight: '1.4' }}>
@@ -492,6 +525,16 @@ function App() {
             </div>
           )}
           <PWAUpdateBanner />
+      {pinDialogMode && (
+        <PinDialog
+          mode={pinDialogMode}
+          onClose={() => setPinDialogMode(null)}
+          onSuccess={() => {
+            setPinDialogMode(null)
+            showToast(pinDialogMode === 'set' ? 'PIN set successfully!' : 'PIN removed successfully!', 'success')
+          }}
+        />
+      )}
     </div>
   )
 }

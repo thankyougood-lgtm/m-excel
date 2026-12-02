@@ -1,102 +1,142 @@
 import type { RosterModel, RosterStudentBlock, RosterRow } from '../../export/roster/buildRoster'
 
-// Helper to extract data from one sheet
-async function extractData(file: File): Promise<{ students: Map<string, Record<string, number>>, subjects: Set<string> }> {
-  // Dynamically import the Excel library ONLY when this function is called
+// Read one Excel file and return its students + marks
+async function extractFileData(file: File): Promise<{
+  students: Map<string, Record<string, number>>
+  subjects: Set<string>
+  semesterDetected: 1 | 2 | null
+}> {
   const XLSX = await import('xlsx-js-style')
-  
-  return new Promise((resolve) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const data = new Uint8Array(e.target?.result as ArrayBuffer)
-      const workbook = XLSX.read(data)
-      const sheet = workbook.Sheets[workbook.SheetNames[0]]
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 }) as any[][]
+  const data = await file.arrayBuffer()
+  const workbook = XLSX.read(data)
+  const sheet = workbook.Sheets[workbook.SheetNames[0]]
+  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 }) as any[][]
 
-      const studentMap = new Map<string, Record<string, number>>()
-      const allSubjects = new Set<string>()
-      const reserved = ['no', 'students name', 'sex', 'age', 'sem', 'semester', 'total', 'average', 'rank', 'conduct', 'absents', 'remark', 'remarks']
-
-      let headerRowIndex = -1
-      for (let i = 0; i < Math.min(5, rows.length); i++) {
-        if (rows[i] && rows[i].some((cell: any) => String(cell).toLowerCase().includes('students name') || String(cell).toLowerCase() === 'name')) {
-          headerRowIndex = i
-          break
-        }
-      }
-      if (headerRowIndex === -1) return resolve({ students: studentMap, subjects: allSubjects })
-
-      const headers = rows[headerRowIndex].map((h: any) => String(h || '').trim())
-      const nameColIndex = headers.findIndex((h: string) => {
-        const lower = h.toLowerCase()
-        return (lower.includes('student') && lower.includes('name')) || lower === 'name' || lower === 'names'
-      })
-      if (nameColIndex === -1) return resolve({ students: studentMap, subjects: allSubjects })
-
-      const subjectCols: { index: number, name: string }[] = []
-      for (let i = 0; i < headers.length; i++) {
-        const h = headers[i].toLowerCase()
-        if (!h) continue
-        if (!reserved.some(r => h.startsWith(r))) {
-          const name = headers[i].replace(/\/\d+$/, '').trim()
-          if (name) {
-            subjectCols.push({ index: i, name })
-            allSubjects.add(name)
-          }
-        }
-      }
-
-      for (let r = headerRowIndex + 1; r < rows.length; r++) {
-        const row = rows[r]
-        if (!row) continue
-        const studentName = String(row[nameColIndex] || '').trim()
-        if (!studentName || studentName === '0' || studentName.toLowerCase() === 'student') continue
-
-        if (!studentMap.has(studentName)) studentMap.set(studentName, {})
-        const studentData = studentMap.get(studentName)!
-
-        for (const col of subjectCols) {
-          const val = Number(row[col.index])
-          if (!isNaN(val) && val > 0) {
-            studentData[col.name] = val
-          }
-        }
-      }
-      resolve({ students: studentMap, subjects: allSubjects })
+  // Find header row
+  let headerRowIndex = -1
+  for (let i = 0; i < Math.min(5, rows.length); i++) {
+    if (rows[i] && rows[i].some((cell: any) =>
+      String(cell || '').toLowerCase().includes('students name') ||
+      String(cell || '').toLowerCase() === 'name' ||
+      String(cell || '').toLowerCase() === 'student'
+    )) {
+      headerRowIndex = i
+      break
     }
-    reader.readAsArrayBuffer(file)
+  }
+
+  const students = new Map<string, Record<string, number>>()
+  const subjects = new Set<string>()
+  let semesterDetected: 1 | 2 | null = null
+
+  if (headerRowIndex === -1) {
+    return { students, subjects, semesterDetected }
+  }
+
+  const headers = rows[headerRowIndex].map((h: any) => String(h || '').trim())
+  const nameColIdx = headers.findIndex(h => {
+    const lower = h.toLowerCase()
+    return lower.includes('name') || lower === 'student'
   })
+
+  const semColIdx = headers.findIndex(h => {
+    const lower = h.toLowerCase()
+    return lower === 'sem' || lower === 'semester'
+  })
+
+  // Detect semester from the Sem column data
+  if (semColIdx !== -1) {
+    for (let r = headerRowIndex + 1; r < rows.length; r++) {
+      const val = String(rows[r]?.[semColIdx] || '').trim().toUpperCase()
+      if (val === 'I' || val === 'SEM I' || val === '1' || val === 'SEMESTER I') {
+        semesterDetected = 1
+        break
+      }
+      if (val === 'II' || val === 'SEM II' || val === '2' || val === 'SEMESTER II') {
+        semesterDetected = 2
+        break
+      }
+    }
+  }
+
+  const reserved = ['no', 'students name', 'name', 'student', 'sex', 'age', 'sem', 'semester', 'total', 'average', 'avg', 'rank', 'conduct', 'absents', 'remark', 'remarks']
+
+  // Find subject columns
+  const subjectCols: { index: number; name: string }[] = []
+  for (let i = 0; i < headers.length; i++) {
+    const h = headers[i].toLowerCase()
+    if (!h || i === nameColIdx || i === semColIdx) continue
+    if (reserved.some(r => h.startsWith(r))) continue
+
+    const name = headers[i].replace(/\/\d+$/, '').trim()
+    if (name) {
+      subjectCols.push({ index: i, name })
+      subjects.add(name)
+    }
+  }
+
+  // Extract student data
+  for (let r = headerRowIndex + 1; r < rows.length; r++) {
+    const row = rows[r]
+    if (!row) continue
+    const studentName = String(row[nameColIdx] || '').trim()
+    if (!studentName || studentName === '0' || studentName.toLowerCase() === 'student') continue
+
+    if (!students.has(studentName)) students.set(studentName, {})
+    const studentData = students.get(studentName)!
+
+    for (const col of subjectCols) {
+      const val = Number(row[col.index])
+      if (!isNaN(val) && val > 0) studentData[col.name] = val
+    }
+  }
+
+  return { students, subjects, semesterDetected }
 }
 
-export async function parseAndMergeTwoFiles(sem1File: File, sem2File: File): Promise<RosterModel> {
-  console.log('[MERGE] Reading Sem I:', sem1File.name)
-  const sem1 = await extractData(sem1File)
-  
-  console.log('[MERGE] Reading Sem II:', sem2File.name)
-  const sem2 = await extractData(sem2File)
+export async function parseAndMergeTwoFiles(
+  file1: File,
+  file2: File
+): Promise<{ model: RosterModel | null; error: string | null }> {
+  // Read both files
+  const data1 = await extractFileData(file1)
+  const data2 = await extractFileData(file2)
 
-  if (sem1.students.size === 0 || sem2.students.size === 0) {
-    throw new Error('One or both files appear to be empty or invalid.')
+  // Validate: both files must have students
+  if (data1.students.size === 0) {
+    return { model: null, error: `No students found in "${file1.name}". Make sure the file has a "Students name" or "Name" column.` }
+  }
+  if (data2.students.size === 0) {
+    return { model: null, error: `No students found in "${file2.name}". Make sure the file has a "Students name" or "Name" column.` }
   }
 
-  // Check if students match
-  const sem1Names = Array.from(sem1.students.keys()).sort()
-  const sem2Names = Array.from(sem2.students.keys()).sort()
-  const missingInSem2 = sem1Names.filter(n => !sem2.students.has(n))
-  const missingInSem1 = sem2Names.filter(n => !sem1.students.has(n))
+  // Check if both files have the same students (by name)
+  const names1 = Array.from(data1.students.keys()).sort()
+  const names2 = Array.from(data2.students.keys()).sort()
 
-  if (missingInSem2.length > 0 || missingInSem1.length > 0) {
-    console.warn('Student mismatch detected!', { missingInSem2, missingInSem1 })
-    // We still proceed, but we might want to alert the user
-    throw new Error(`Student mismatch! \nMissing in Sem II: ${missingInSem2.join(', ') || 'None'} \nMissing in Sem I: ${missingInSem1.join(', ') || 'None'}`)
+  const missingIn2 = names1.filter(n => !data2.students.has(n))
+  const missingIn1 = names2.filter(n => !data1.students.has(n))
+
+  if (missingIn2.length > 0 || missingIn1.length > 0) {
+    const details: string[] = []
+    if (missingIn2.length > 0) details.push(`In Semester I but not II: ${missingIn2.slice(0, 3).join(', ')}${missingIn2.length > 3 ? '...' : ''}`)
+    if (missingIn1.length > 0) details.push(`In Semester II but not I: ${missingIn1.slice(0, 3).join(', ')}${missingIn1.length > 3 ? '...' : ''}`)
+    return { model: null, error: `Student mismatch! Both files must be from the same class.\n\n${details.join('\n')}` }
   }
 
-  const allSubjects = new Set([...sem1.subjects, ...sem2.subjects])
-  const subjectList = Array.from(allSubjects).map((name) => ({ key: name, label: name, sem1SubjectId: null, sem2SubjectId: null }))
+  // Merge subjects
+  const allSubjects = new Set([...data1.subjects, ...data2.subjects])
+  const subjectList = Array.from(allSubjects).map((name) => ({
+    key: name,
+    label: name,
+    sem1SubjectId: null,
+    sem2SubjectId: null,
+  }))
 
-  const students: RosterStudentBlock[] = Array.from(sem1.students.keys()).map((name, index) => {
-    const marks1 = sem1.students.get(name) || {}
-    const marks2 = sem2.students.get(name) || {}
+  // Build students with I, II, AV rows
+  const students: RosterStudentBlock[] = names1.map((name, index) => {
+    const marks1 = data1.students.get(name) || {}
+    const marks2 = data2.students.get(name) || {}
 
     const buildRow = (semester: 'I' | 'II' | 'AV'): RosterRow => {
       const subjectValues: Record<string, number | null> = {}
@@ -109,8 +149,8 @@ export async function parseAndMergeTwoFiles(sem1File: File, sem2File: File): Pro
         const v2 = marks2[sub.label]
         let val: number | null = null
 
-        if (semester === 'I') val = v1 || null
-        else if (semester === 'II') val = v2 || null
+        if (semester === 'I') val = v1 ?? null
+        else if (semester === 'II') val = v2 ?? null
         else if (semester === 'AV') {
           if (typeof v1 === 'number' && typeof v2 === 'number') val = (v1 + v2) / 2
         }
@@ -160,5 +200,5 @@ export async function parseAndMergeTwoFiles(sem1File: File, sem2File: File): Pro
     }
   }
 
-  return { subjects: subjectList, students }
+  return { model: { subjects: subjectList, students }, error: null }
 }

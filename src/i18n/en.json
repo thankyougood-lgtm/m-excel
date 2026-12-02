@@ -62,7 +62,7 @@
   "addRecord.classExists": "This sheet already exists",
   "addRecord.confirmDeleteStudent": "Archive this student?",
   "addRecord.confirmDeleteSubject": "Archive this column?",
-  "addRecord.importError": "A valid name is required",
+  "addRecord.importError": "Could not read this file. Please make sure it has a 'Students name' column.",
   "addRecord.subjectPrompt": "Name",
   "addRecord.subjectMax": "Max score",
   "addRecord.defaultYear": "2018 EC",
@@ -217,5 +217,13 @@
   "export.passFail": "Pass/Fail",
   "export.failedSubjects": "Failed Subjects (<50)",
   "home.installApp": "Install App",
-  "settings.installHint": "To install the app on your phone, open this link in Chrome (Android) or Safari (iPhone) and choose \"Add to Home Screen\"."
+  "settings.installHint": "To install the app on your phone, open this link in Chrome (Android) or Safari (iPhone) and choose \"Add to Home Screen\".",
+  "addRecord.pasteList": "Paste List",
+  "addRecord.pasteListDesc": "Paste student names here (one name per line). The app will create all rows automatically.",
+  "addRecord.import": "Import Students",
+  "addRecord.importSuccess": "Students imported successfully!",
+  "addRecord.importExcel": "Import Excel",
+  "addRecord.importExcelDesc": "Select an Excel (.xlsx) or CSV file. The app will automatically read students, subjects, and marks.",
+  "addRecord.importing": "Reading file...",
+  "addRecord.importDone": "Students and marks imported successfully!"
 }

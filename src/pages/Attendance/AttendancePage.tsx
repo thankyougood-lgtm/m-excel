@@ -14,6 +14,7 @@ import am from '../../i18n/am.json'
 import om from '../../i18n/om.json'
 import { SessionDialog } from './SessionDialog'
 import './AttendancePage.css'
+import { showToast } from '../../lib/toast'
 
 const dictionaries = { en: en as Record<string, string>, am: am as Record<string, string>, om: om as Record<string, string> }
 type Locale = keyof typeof dictionaries
@@ -283,7 +284,7 @@ export function AttendancePage() {
       setCreateClassState({ schoolName: '', grade: 11, section: 'A', semester: 1, academicYear: getText('addRecord.defaultYear') })
     } catch (error) {
       console.error('Failed to create class:', error)
-      window.alert(getText('addRecord.classExists'))
+      showToast(getText('addRecord.classExists'), 'error')
     }
   }
 

@@ -1,0 +1,116 @@
+.pin-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 31, 92, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  padding: 16px;
+}
+
+.pin-dialog {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 24px;
+  width: 100%;
+  max-width: 340px;
+  box-shadow: 0 20px 40px rgba(11, 31, 92, 0.2);
+  text-align: center;
+  animation: pinSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pinSlideUp {
+  from { opacity: 0; transform: translateY(20px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pin-dialog h3 {
+  margin: 0 0 4px;
+  color: var(--navy);
+  font-size: 1.05rem;
+}
+
+.pin-dialog-sub {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.pin-dots {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  transition: all 0.15s ease;
+}
+
+.pin-dot.filled {
+  background: var(--primary);
+  border-color: var(--primary);
+  transform: scale(1.1);
+}
+
+.pin-dots.error .pin-dot {
+  border-color: #ef4444;
+}
+
+.pin-error {
+  color: #ef4444;
+  font-size: 0.8rem;
+  margin: 0 0 12px;
+  min-height: 1em;
+}
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 60px);
+  gap: 8px;
+  justify-content: center;
+  margin: 16px 0 20px;
+}
+
+.pin-key {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--navy);
+  font-size: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.pin-key:active {
+  background: var(--primary-soft);
+  transform: scale(0.9);
+}
+
+.pin-key.delete {
+  background: transparent;
+  border: none;
+  font-size: 1rem;
+}
+
+.pin-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.pin-actions .toolbar-button {
+  min-height: 40px;
+  padding: 0 16px;
+}
