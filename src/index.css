@@ -2425,3 +2425,8 @@ html.theme-dark .bottom-nav {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+@keyframes pulseInstall {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
 export function PWAUpdateBanner() {
@@ -7,7 +7,6 @@ export function PWAUpdateBanner() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegistered(r) {
-      // Check for updates every 30 minutes while the app is open
       if (r) {
         setInterval(() => {
           r.update()
@@ -22,7 +21,7 @@ export function PWAUpdateBanner() {
 
   const handleUpdate = async () => {
     setIsUpdating(true)
-    await updateServiceWorker(true) // true = reload after update
+    await updateServiceWorker(true)
   }
 
   return (
@@ -31,7 +30,7 @@ export function PWAUpdateBanner() {
         <span className="pwa-banner-icon">🚀</span>
         <div className="pwa-banner-text">
           <strong>New version available!</strong>
-          <span>Update now to get the latest features and bug fixes.</span>
+          <span>Update now to get the latest features.</span>
         </div>
       </div>
       <div className="pwa-banner-actions">
