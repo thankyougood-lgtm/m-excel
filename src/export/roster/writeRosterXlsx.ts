@@ -10,6 +10,30 @@ export interface RosterXlsxInput {
   academicYear: string
 }
 
+
+function leftAlignColumn(
+  ws: any,
+  colIdx: number,
+  firstRow: number,
+  lastRow: number,
+) {
+  for (let r = firstRow; r <= lastRow; r++) {
+    const addr = String.fromCharCode(65 + colIdx) + (r + 1)
+    const cell = ws[addr]
+    if (!cell) continue
+    cell.s = {
+      ...(cell.s ?? {}),
+      alignment: {
+        ...(cell.s?.alignment ?? {}),
+        horizontal: 'left',
+        vertical: 'center',
+        wrapText: true,
+        indent: 1,
+      },
+    }
+  }
+}
+
 export async function writeRosterXlsx(input: RosterXlsxInput): Promise<Uint8Array> {
   const XLSX = await import('xlsx-js-style')
   const { model, schoolName, grade, section, academicYear } = input
@@ -183,6 +207,12 @@ export async function writeRosterXlsx(input: RosterXlsxInput): Promise<Uint8Arra
       }
     ]
   }
+
+  // Force left alignment on the name column (index 1)
+  const nameColIdx = 1
+  const headerRowCount = 2 // Title row + header row
+  const totalRows = 2 + model.students.length * 3
+  leftAlignColumn(ws, nameColIdx, headerRowCount, totalRows)
 
   const buffer = XLSX.write(wb, { type: 'array', bookType: 'xlsx' })
   return new Uint8Array(buffer)

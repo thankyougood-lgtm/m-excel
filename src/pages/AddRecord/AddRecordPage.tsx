@@ -21,6 +21,40 @@ import am from '../../i18n/am.json'
 import om from '../../i18n/om.json'
 import { showToast } from '../../lib/toast'
 
+// ---- Serial-number column detection (skip "NO", "S/N", "Serial", ...) ----
+const normHeader = (v: unknown): string =>
+  String(v ?? '')
+    .normalize('NFKC')
+    .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, ' ')
+    .replace(/\s*\/\s*\d+\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+
+const SERIAL_HEADERS = new Set([
+  'no', 'n0', 'num', 'number', 'nr', 'sn', 'serial', 'serialno',
+  'serialnumber', 'ser', 'seq', 'ቁ', 'ተቁ',
+])
+
+const isSerialHeader = (v: unknown): boolean => {
+  const compact = normHeader(v).replace(/[^\p{L}\p{N}]/gu, '')
+  return SERIAL_HEADERS.has(compact) || compact.startsWith('serial')
+}
+
+const looksLikeRowNumbers = (rows: any[][], col: number, fromRow: number): boolean => {
+  const vals: number[] = []
+  for (let r = fromRow; r < rows.length && vals.length < 8; r++) {
+    const raw = rows[r]?.[col]
+    if (raw === '' || raw == null) continue
+    const n = Number(String(raw).trim())
+    if (!Number.isInteger(n)) return false
+    vals.push(n)
+  }
+  if (vals.length < 3 || (vals[0] !== 0 && vals[0] !== 1)) return false
+  return vals.every((v, i) => i === 0 || v === vals[i - 1] + 1)
+}
+
+
 const dictionaries = {
   en: en as Record<string, string>,
   am: am as Record<string, string>,
@@ -449,18 +483,29 @@ export function AddRecordPage() {
       const sexColIdx = headers.findIndex(h => h.toLowerCase() === 'sex' || h.toLowerCase() === 'gender')
       const ageColIdx = headers.findIndex(h => h.toLowerCase() === 'age')
       
-      const reservedCols = [nameColIdx, sexColIdx, ageColIdx, headers.findIndex(h => h.toLowerCase().includes('total')), headers.findIndex(h => h.toLowerCase().includes('rank')), headers.findIndex(h => h.toLowerCase().includes('average'))].filter(i => i !== -1)
-      
-      // Subject columns are any columns with numeric data that aren't reserved
+      const findCol = (pred: (h: string) => boolean) =>
+        headers.findIndex(h => pred(normHeader(h)))
+
+      const reservedCols = new Set<number>([
+        nameColIdx, sexColIdx, ageColIdx,
+        findCol(h => h.includes('total')),
+        findCol(h => h.includes('rank')),
+        findCol(h => h.includes('average')),
+        findCol(h => h === 'sem' || h === 'semester'),
+        ...headers.map((h, i) => (isSerialHeader(h) ? i : -1)),
+      ].filter(i => i !== -1))
+
+      // Subject columns: every non-reserved column that is not row numbering
       const subjectCols: { idx: number; name: string }[] = []
       for (let i = 0; i < headers.length; i++) {
-        if (reservedCols.includes(i) || !headers[i]) continue
-        const subjectName = headers[i].replace(/\/\d+$/, '').trim()
-        if (subjectName) {
+        if (reservedCols.has(i) || !headers[i]) continue
+        if (looksLikeRowNumbers(rows, i, headerRowIndex + 1)) continue
+        const subjectName = headers[i].replace(/\s*\/\s*\d+\s*$/, '').trim()
+        if (subjectName && !isSerialHeader(subjectName)) {
           subjectCols.push({ idx: i, name: subjectName })
         }
       }
-      
+
       // 1. Create the subjects in the database
       const subjectIdMap: Record<number, number> = {}
       for (const sub of subjectCols) {
@@ -518,6 +563,45 @@ export function AddRecordPage() {
         await scoreRepo.setScore({ studentId: s.studentId, semester, subjectId: s.subjectId, value: s.value })
       }
       
+      // ── AUTO-DELETE: Remove serial columns and empty columns ──
+      // A column is "serial" if its values are sequential numbers (1,2,3... or 0,1,2...)
+      // A column is "empty" if it has no marks at all
+      const subjectsToDelete: number[] = []
+      
+      for (const sub of subjectCols) {
+        const subjectId = subjectIdMap[sub.idx]
+        if (!subjectId) continue
+        
+        // Get all marks for this subject
+        const marks = scoresToSave.filter(s => s.subjectId === subjectId).map(s => s.value)
+        
+        // Check 1: Is it empty? (no marks)
+        if (marks.length === 0) {
+          subjectsToDelete.push(subjectId)
+          continue
+        }
+        
+        // Check 2: Is it sequential? (1,2,3,4... or 0,1,2,3...)
+        const sorted = [...marks].sort((a, b) => a - b)
+        const isSequential = sorted.every((v, i) => {
+          if (i === 0) return v === 0 || v === 1
+          return v === sorted[i - 1] + 1
+        })
+        
+        if (isSequential && sorted.length >= 3) {
+          subjectsToDelete.push(subjectId)
+        }
+      }
+      
+      // Delete the serial/empty subjects from the database
+      if (subjectsToDelete.length > 0) {
+        console.log('[import] Auto-deleting serial/empty columns:', subjectsToDelete)
+        for (const id of subjectsToDelete) {
+          await subjectRepo.archiveSubject(id)
+        }
+        setSubjects(cur => cur.filter(s => !subjectsToDelete.includes(s.id!)))
+      }
+
       // 4. Update ALL React state so the UI shows instantly
       setStudents(cur => [...cur, ...newStudents])
       
