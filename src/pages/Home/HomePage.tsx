@@ -16,40 +16,26 @@ export function HomePage({ onOpenAddRecord, t }: HomePageProps) {
   const [isMerging, setIsMerging] = useState(false)
   const [installPrompt, setInstallPrompt] = useState<any>(null)
   const [showInstallHelp, setShowInstallHelp] = useState(false)
-  const [isInstalled, setIsInstalled] = useState(false)
-
-  useEffect(() => {
-    // Aggressive detection of "installed" state
-    const checkInstalled = () => {
-      // 1. localStorage flag (set when user installs)
-      const flagInstalled = localStorage.getItem('markbook-installed') === 'true'
-      
-      // 2. Standalone display mode (multiple checks)
-      const displayModes = [
-        window.matchMedia('(display-mode: standalone)').matches,
-        window.matchMedia('(display-mode: minimal-ui)').matches,
-        window.matchMedia('(display-mode: fullscreen)').matches,
-        (window.navigator as any).standalone === true, // iOS
-      ]
-      const anyStandalone = displayModes.some(Boolean)
-      
-      
-      if (flagInstalled || anyStandalone) {
-        setIsInstalled(true)
-        return
-      }
-      
-      // If we're not sure, do a delayed re-check
-      setTimeout(() => {
-        const standalone = window.matchMedia('(display-mode: standalone)').matches
-        if (standalone) {
-          setIsInstalled(true)
-          localStorage.setItem('markbook-installed', 'true')
-        }
-      }, 500)
+  // CRITICAL: Check installed status SYNCHRONOUSLY before first render
+  // This prevents the "flash" of the install button
+  const [isInstalled, setIsInstalled] = useState(() => {
+    // Check 1: localStorage flag
+    if (localStorage.getItem('markbook-installed') === 'true') return true
+    
+    // Check 2: display-mode standalone
+    if (typeof window !== 'undefined') {
+      if (window.matchMedia('(display-mode: standalone)').matches) return true
+      if (window.matchMedia('(display-mode: minimal-ui)').matches) return true
+      if (window.matchMedia('(display-mode: fullscreen)').matches) return true
+      if ((window.navigator as any).standalone === true) return true
     }
     
-    checkInstalled()
+    return false
+  })
+
+  useEffect(() => {
+    // If already installed on first render, no need to do anything
+    if (isInstalled) return
 
     // Listen for the browser's install prompt
     const handler = (e: Event) => {
@@ -66,7 +52,7 @@ export function HomePage({ onOpenAddRecord, t }: HomePageProps) {
     }
     window.addEventListener('appinstalled', installedHandler)
 
-    // Re-check display-mode changes
+    // Watch for display-mode changes (if phone updates it late)
     const mediaQuery = window.matchMedia('(display-mode: standalone)')
     const mediaListener = (e: MediaQueryListEvent) => {
       if (e.matches) {
@@ -81,19 +67,18 @@ export function HomePage({ onOpenAddRecord, t }: HomePageProps) {
       window.removeEventListener('appinstalled', installedHandler)
       mediaQuery.removeEventListener('change', mediaListener)
     }
-  }, [])
+  }, [isInstalled])
 
   const handleInstallClick = async () => {
     if (installPrompt) {
-      // Native prompt available — use it
       installPrompt.prompt()
       const { outcome } = await installPrompt.userChoice
       if (outcome === 'accepted') {
         setInstallPrompt(null)
         setIsInstalled(true)
+        localStorage.setItem('markbook-installed', 'true')
       }
     } else {
-      // No native prompt — show help dialog
       setShowInstallHelp(true)
     }
   }

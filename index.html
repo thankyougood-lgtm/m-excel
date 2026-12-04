@@ -17,8 +17,15 @@
 
     <title>m-Excel</title>
       <!-- GoatCounter Analytics -->
-       <script data-goatcounter="https://m-excel.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
+       <script>
+  if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    var s = document.createElement('script');
+    s.setAttribute('data-goatcounter', 'https://m-excel.goatcounter.com/count');
+    s.setAttribute('async', 'true');
+    s.setAttribute('src', '//gc.zgo.at/count.js');
+    document.head.appendChild(s);
+  }
+</script>
   </head>
   <body>
     <div id="root"></div>
