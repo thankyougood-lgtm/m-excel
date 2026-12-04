@@ -19,12 +19,36 @@ export function HomePage({ onOpenAddRecord, t }: HomePageProps) {
   const [isInstalled, setIsInstalled] = useState(false)
 
   useEffect(() => {
-    // Check if already installed (standalone mode)
+    // Aggressive detection of "installed" state
     const checkInstalled = () => {
-      const standalone = window.matchMedia('(display-mode: standalone)').matches
-      const iOSStandalone = (window.navigator as any).standalone === true
-      setIsInstalled(standalone || iOSStandalone)
+      // 1. localStorage flag (set when user installs)
+      const flagInstalled = localStorage.getItem('markbook-installed') === 'true'
+      
+      // 2. Standalone display mode (multiple checks)
+      const displayModes = [
+        window.matchMedia('(display-mode: standalone)').matches,
+        window.matchMedia('(display-mode: minimal-ui)').matches,
+        window.matchMedia('(display-mode: fullscreen)').matches,
+        (window.navigator as any).standalone === true, // iOS
+      ]
+      const anyStandalone = displayModes.some(Boolean)
+      
+      
+      if (flagInstalled || anyStandalone) {
+        setIsInstalled(true)
+        return
+      }
+      
+      // If we're not sure, do a delayed re-check
+      setTimeout(() => {
+        const standalone = window.matchMedia('(display-mode: standalone)').matches
+        if (standalone) {
+          setIsInstalled(true)
+          localStorage.setItem('markbook-installed', 'true')
+        }
+      }, 500)
     }
+    
     checkInstalled()
 
     // Listen for the browser's install prompt
@@ -38,13 +62,17 @@ export function HomePage({ onOpenAddRecord, t }: HomePageProps) {
     const installedHandler = () => {
       setIsInstalled(true)
       setInstallPrompt(null)
+      localStorage.setItem('markbook-installed', 'true')
     }
     window.addEventListener('appinstalled', installedHandler)
 
-    // Re-check display-mode in case user installs while page is open
+    // Re-check display-mode changes
     const mediaQuery = window.matchMedia('(display-mode: standalone)')
     const mediaListener = (e: MediaQueryListEvent) => {
-      if (e.matches) setIsInstalled(true)
+      if (e.matches) {
+        setIsInstalled(true)
+        localStorage.setItem('markbook-installed', 'true')
+      }
     }
     mediaQuery.addEventListener('change', mediaListener)
 
