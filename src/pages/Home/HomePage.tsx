@@ -19,22 +19,45 @@ export function HomePage({ onOpenAddRecord, t }: HomePageProps) {
   const [isInstalled, setIsInstalled] = useState(false)
 
   useEffect(() => {
+    // Check if already installed (standalone mode)
+    const checkInstalled = () => {
+      const standalone = window.matchMedia('(display-mode: standalone)').matches
+      const iOSStandalone = (window.navigator as any).standalone === true
+      setIsInstalled(standalone || iOSStandalone)
+    }
+    checkInstalled()
+
+    // Listen for the browser's install prompt
     const handler = (e: Event) => {
       e.preventDefault()
-      console.log('[PWA] beforeinstallprompt fired')
       setInstallPrompt(e)
     }
     window.addEventListener('beforeinstallprompt', handler)
 
-    if (window.matchMedia('(display-mode: standalone)').matches) {
+    // Listen for successful installation
+    const installedHandler = () => {
       setIsInstalled(true)
+      setInstallPrompt(null)
     }
+    window.addEventListener('appinstalled', installedHandler)
 
-    return () => window.removeEventListener('beforeinstallprompt', handler)
+    // Re-check display-mode in case user installs while page is open
+    const mediaQuery = window.matchMedia('(display-mode: standalone)')
+    const mediaListener = (e: MediaQueryListEvent) => {
+      if (e.matches) setIsInstalled(true)
+    }
+    mediaQuery.addEventListener('change', mediaListener)
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler)
+      window.removeEventListener('appinstalled', installedHandler)
+      mediaQuery.removeEventListener('change', mediaListener)
+    }
   }, [])
 
   const handleInstallClick = async () => {
     if (installPrompt) {
+      // Native prompt available — use it
       installPrompt.prompt()
       const { outcome } = await installPrompt.userChoice
       if (outcome === 'accepted') {
@@ -42,6 +65,7 @@ export function HomePage({ onOpenAddRecord, t }: HomePageProps) {
         setIsInstalled(true)
       }
     } else {
+      // No native prompt — show help dialog
       setShowInstallHelp(true)
     }
   }
@@ -86,6 +110,7 @@ export function HomePage({ onOpenAddRecord, t }: HomePageProps) {
   return (
     <section className="page-panel home-panel">
 
+      {/* Show the install button ONLY if not already installed */}
       {!isInstalled && (
         <button
           onClick={handleInstallClick}
@@ -161,14 +186,14 @@ export function HomePage({ onOpenAddRecord, t }: HomePageProps) {
             <h3>📲 Install Mark Book</h3>
             <p style={{ marginBottom: '16px', lineHeight: '1.6' }}>
               <strong>On iPhone (Safari):</strong><br />
-              1. Tap Share button<br />
-              2. "Add to Home Screen"<br />
-              3. Tap "Add"
+              1. Tap the Share button (square with up arrow)<br />
+              2. Scroll down and tap "Add to Home Screen"<br />
+              3. Tap "Add" in the top right
             </p>
             <p style={{ marginBottom: '16px', lineHeight: '1.6' }}>
               <strong>On Android (Chrome):</strong><br />
-              1. Tap 3 dots<br />
-              2. "Install app"<br />
+              1. Tap the 3 dots in the top right<br />
+              2. Tap "Install app" or "Add to Home Screen"<br />
               3. Tap "Install"
             </p>
             <div className="dialog-actions">
