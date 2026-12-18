@@ -3,7 +3,7 @@
 
 A production PWA for teachers — automate roster generation, build marklists, run grading, and analyze student performance, with full support for **Amharic**, **English**, and **Oromigna**. Built with React, TypeScript, and Vite, and installable on any device.
 
-[Live Demo](https://your-demo-url.com) | [Report a Bug](https://github.com/your-username/repo/issues) | [Request a Feature](https://github.com/your-username/repo/issues)
+[Live Demo](https://m-excel.tm2.workers.dev/) | [Report a Bug](https://github.com/thankyougood-lgtm) | [Request a Feature](https://github.com/thankyougood-lgtm)
 
 ---
 
@@ -13,15 +13,8 @@ A production PWA for teachers — automate roster generation, build marklists, r
 - Installable PWA — works offline after first load
 - Trilingual interface: Amharic / English / Oromigna
 
----
 
-## Screenshots
 
-| Dashboard | Marklist | Grading |
-|---|---|---|
-| ![Dashboard](./docs/screenshots/dashboard.png) | ![Marklist](./docs/screenshots/marklist.png) | ![Grading](./docs/screenshots/grading.png) |
-
-> Replace paths with real screenshots. Include the language switcher in at least one shot.
 
 ---
 
